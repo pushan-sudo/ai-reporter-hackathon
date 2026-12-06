@@ -1,0 +1,19 @@
+{
+  "name": "ai-reporter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "会追问的 AI 记者：通过追问帮用户把真实经历讲清楚，只用用户原话整理成知乎回答初稿",
+  "type": "module",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2"
+  }
+}

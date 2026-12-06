@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+node_modules/
+logs/
+private/
+部署包/
+*.log
+*.zip
+.DS_Store
+Thumbs.db

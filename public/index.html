@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>会追问的 AI 记者 · Max</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="avatar/avatar.css" />
+  <!-- 12/3 甲加：网址带 ?reset=1 时清掉这台设备上的 air.* 数据。
+       用于演示/录屏前重置：开场动画会重新播，选领域也会重新弹出来。 -->
+  <script>
+    try {
+      if (new URLSearchParams(location.search).has("reset")) {
+        Object.keys(localStorage).filter((k) => k.startsWith("air.")).forEach((k) => localStorage.removeItem(k));
+      }
+    } catch { /* 存储不可用时忽略 */ }
+  </script>
+</head>
+<body>
+  <!--
+    页面约定（做界面的同学请注意）：
+    - 可以随意修改布局、样式、文案、增加装饰元素；
+    - 所有带 id 的元素必须保留，id 不能改名，也不能删掉；
+    - app.js 生成的元素 class 名见 docs/接口约定.md「页面约定」，样式可以改，名字不要改。
+    - 12/3 晚主力加了「一屏布局」：每个页面不再整页往下拉，内容在 class="scroll" 的区域里各自滚动。
+      只加了几层外框（scroll、home-top、chat-scroll、side-scroll、preview-col），样式写在 style.css 最后一段。
+  -->
+  <div id="app">
+    <header class="site-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">“</span><span>会追问的 AI 记者 · Max<small>真实故事 · 温柔追问</small></span></div>
+      <span class="header-note">你的故事，值得被听见</span>
+    </header>
+    <!-- ========== 首页 ========== -->
+    <section id="screen-home" class="screen">
+      <div class="home-top">
+        <div class="eyebrow">01 / 选题 · 故事的开始</div>
+        <!-- 有采访记录时显示「我的采访（N）」，点一下展开 / 收起完整列表（12/5 首页改版） -->
+        <button id="my-entry" type="button" class="link" aria-controls="my-interviews" aria-expanded="false" hidden>我的采访</button>
+      </div>
+      <div class="scroll home-scroll">
+      <h1 id="home-greeting">你有一段经历，很想写，却一直没写出来？</h1>
+      <p class="sub">我是你的 AI 记者 Max。你只管讲，我来问；把真实经历整理成一份有出处的初稿。</p>
+
+      <!-- 「我的采访」完整列表：默认收起，点右上角「我的采访」展开（app.js 填内容） -->
+      <div id="my-interviews" hidden></div>
+      <!-- 继续上次的采访：一条，app.js 填内容 -->
+      <div id="home-resume" class="home-resume" hidden></div>
+
+      <!-- 三种开始方式：一次只展开一种（切换由 features/home-layout.js 负责） -->
+      <div class="home-tabs" role="tablist" aria-label="从哪开始">
+        <button type="button" role="tab" id="home-tab-topic" aria-controls="home-pane-topic" aria-selected="true"><span class="t-long">按主题找问题</span><span class="t-short">按主题找</span></button>
+        <button type="button" role="tab" id="home-tab-paste" aria-controls="home-pane-paste" aria-selected="false" tabindex="-1"><span class="t-long">已经有想答的问题</span><span class="t-short">我有问题</span></button>
+        <button type="button" role="tab" id="home-tab-story" aria-controls="home-pane-story" aria-selected="false" tabindex="-1"><span class="t-long">没有具体问题？</span><span class="t-short">没有问题</span></button>
+      </div>
+
+      <div class="home-card home-pane" id="home-pane-topic" role="tabpanel" aria-labelledby="home-tab-topic">
+        <p class="hint">选一个你有经历的主题，从熟悉的事情聊起，不必先想好怎么写。</p>
+        <div id="topic-cards"></div>
+        <div class="row">
+          <input id="topic-input" aria-label="自填主题" type="text" maxlength="30" placeholder="或者自己写一个主题，比如：黑客松" />
+          <button id="topic-submit" type="button">找问题</button>
+        </div>
+        <!-- 问题卡片：数据和显示时机由 app.js 控制。旧问题弹层仍保留。 -->
+        <div id="question-cards-area" hidden>
+          <h2 id="question-cards-title" class="section-title">相关的问题</h2>
+          <p id="question-cards-notice" class="notice" hidden></p>
+          <div id="question-cards"></div>
+          <button id="question-cards-more" type="button" class="secondary">换一批</button>
+        </div>
+      </div>
+
+      <div class="home-card home-pane" id="home-pane-paste" role="tabpanel" aria-labelledby="home-tab-paste" hidden>
+        <p class="hint">直接输入或粘贴知乎问题标题，我们从第一问开始。</p>
+        <div class="row">
+          <input id="paste-input" aria-label="知乎问题标题" type="text" placeholder="输入或粘贴知乎问题标题（如：考研上岸是什么体验？）" />
+          <button id="paste-submit" type="button">开始采访</button>
+        </div>
+        <div id="paste-title-row" class="row" hidden>
+          <input id="paste-title-input" aria-label="问题标题" type="text" maxlength="200" placeholder="再输入一下这个问题的标题" />
+        </div>
+      </div>
+
+      <div class="home-card home-pane" id="home-pane-story" role="tabpanel" aria-labelledby="home-tab-story" hidden>
+        <p class="hint">有一段经历想讲，或者还不知道写什么，都可以先和记者聊几句：他会帮你找出值得写的那件事，再一起找能回答的问题。</p>
+        <!-- 「没有具体问题？」入口：由 features/material.js 打开 -->
+        <button id="more-entry" type="button" hidden>和记者聊聊</button>
+      </div>
+
+      <div class="home-bottom">
+        <!-- 第三层：由 features/replyCoach.js 打开 -->
+        <div class="reply-coach-wrap"><button id="reply-coach-entry" type="button" class="link" hidden>收到刺耳的评论？</button><span id="reply-coach-desc" class="note" hidden>发帖后遇到杠精或挑刺评论，贴进来帮你冷静分析、给 3 种体面回法</span></div>
+        <div class="privacy-block">
+        <p id="privacy-note" class="note">不用登录。你的采访内容只保存在这台设备的浏览器里；回答会发给大模型服务商处理，但我们不保存。请不要写他人的真实姓名和联系方式。</p>
+        <button id="replay-intro" type="button" class="link">重播开场</button>
+        <button id="clear-data" type="button" class="link">清空我的数据</button>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- 问题列表弹层 -->
+    <div id="question-panel" class="panel" hidden>
+      <div class="panel-box">
+        <h2 id="question-panel-title">挑一个你想回答的问题</h2>
+        <p id="question-notice" class="notice" hidden></p>
+        <ul id="question-list"></ul>
+        <div class="row">
+          <button id="question-more" type="button">换一批</button>
+          <button id="question-close" type="button" class="link">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 「没有具体问题？」弹层、回复前三秒弹层（第二、三层） -->
+    <div id="more-panel" class="panel" hidden><div class="panel-box"></div></div>
+    <div id="reply-coach-panel" class="panel" hidden><div class="panel-box"></div></div>
+
+    <!-- ========== 采访页 ========== -->
+    <section id="screen-interview" class="screen" hidden>
+      <div class="eyebrow">02 / 采访 · 一问一答</div>
+      <div class="topbar">
+        <button id="btn-home" type="button" class="link">← 回首页</button>
+        <div class="topbar-title">
+          <h2 id="interview-title"></h2>
+          <p id="interview-sub" class="note">记者 · 想听听你的版本</p>
+        </div>
+      </div>
+      <!-- 旧流程仍可通过 others-toggle 展开别人的回答。新版由侧栏 tab 接管。 -->
+      <button id="others-toggle" type="button" class="link">看看别人答了什么 ▾</button>
+      <div class="interview-layout">
+        <aside id="side-panel">
+          <div class="side-tabs" role="tablist" aria-label="采访资料">
+            <button id="side-tab-cards" type="button" role="tab">素材板</button>
+            <button id="side-tab-answer" type="button" role="tab">别人的回答</button>
+            <button id="side-collapse" type="button" class="link" aria-expanded="false">展开</button>
+          </div>
+          <div class="scroll side-scroll">
+          <div id="side-pane-cards">
+            <div class="progress-sticky">
+            <h3 class="section-title">采访进度</h3>
+            <ul id="slots"></ul>
+            </div>
+            <h3 id="cards-title" class="section-title">已记下的素材</h3>
+            <p id="cards-new" class="note" hidden></p>
+            <div id="cards-board"></div>
+          </div>
+          <div id="side-pane-answer" hidden>
+            <blockquote id="angle-quote" hidden></blockquote>
+            <div id="others-panel" hidden>
+              <p id="others-summary"></p>
+              <ul id="others-list"></ul>
+            </div>
+          </div>
+          </div>
+        </aside>
+        <div class="interview-main">
+          <div class="scroll chat-scroll">
+            <div id="invite" hidden>
+              <p id="invite-text"></p>
+              <div class="row">
+                <button id="btn-chat-start" type="button">我们聊聊</button>
+                <button id="btn-chat-later" type="button" class="secondary">再看看</button>
+              </div>
+              <p id="invite-note" class="note">大概 5 分钟，随时可以说「差不多了」；点「再看看」回到首页，什么都不会保存。</p>
+            </div>
+            <div class="chat-heading"><h3>采访记录</h3><span>按自己的节奏回答</span></div>
+            <div id="aspects"></div>
+            <div id="chat" aria-live="polite"></div>
+            <p id="interview-notice" class="notice" hidden></p>
+          </div>
+          <div class="composer" id="composer">
+            <textarea id="answer-input" aria-label="你的回答" rows="2" placeholder="说说你的经历…（Enter 发送，Shift + Enter 换行）"></textarea>
+            <div class="row">
+              <button id="answer-send" type="button">发送</button>
+              <button id="btn-skip" type="button" class="secondary">跳过这个问题</button>
+              <button id="btn-draft" type="button" class="secondary">够了，帮我成稿</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 成稿页 ========== -->
+    <section id="screen-draft" class="screen" hidden>
+      <div class="eyebrow">03 / 成稿 · 你的故事</div>
+      <div class="topbar">
+        <button id="btn-back-interview" type="button" class="link">← 回到采访</button>
+        <div class="topbar-title">
+          <h2 id="draft-title"></h2>
+          <p id="draft-status" class="status"></p>
+        </div>
+        <button id="btn-home-2" type="button" class="link">回首页</button>
+      </div>
+
+      <div class="draft-layout">
+        <section class="scroll draft-check">
+          <p id="draft-notice" class="notice" hidden></p>
+          <!-- 成稿格式（回答 / 文章 / 想法）和风格（原汁原味 / 克制叙事）切换，按钮由 app.js 生成 -->
+          <div id="draft-options" class="draft-options" hidden></div>
+          <div class="chat-heading"><h3>逐段核对</h3><span>点一段就能改 · 发布前请核对</span></div>
+          <p class="draft-legend">每句均已与采访原话核对：<mark class="flag">黄底</mark> 表示 AI 可能补写了内容需你确认，<span class="transition">灰字</span> 表示衔接过渡，正常黑字均来自你的原话（无黄底即全部通过）。</p>
+          <article id="draft" aria-label="初稿，点一段就能改"></article>
+          <h3 class="section-title">补上会更好（点一下回去补充）</h3>
+          <ul id="draft-missing"></ul>
+          <aside id="others-side"></aside>
+        </section>
+        <section class="scroll preview-col">
+        <section id="preview">
+          <div class="preview-head"><h3 class="section-title">发布预览</h3><button id="preview-toggle" type="button" class="link preview-toggle" hidden>展开全文</button></div>
+          <h4 id="preview-title"></h4>
+          <div id="preview-body"></div>
+          <p class="note preview-note">黄底待确认的句子不会出现在这里。点任意一段可直接微调文字。</p>
+          <div class="row">
+            <button id="btn-copy" type="button">复制全文</button>
+            <button id="btn-goto" type="button" class="secondary">去知乎发布</button>
+          </div>
+        </section>
+        <button id="btn-rehearsal" type="button" class="secondary" hidden>发布前先彩排一下</button>
+        <p id="rehearsal-desc" class="note rehearsal-desc" hidden>模拟 4 类知乎读者提前看一遍你的稿子，帮你发现容易被误读或说得太满的地方。</p>
+        <div id="rehearsal-panel" hidden></div>
+        </section>
+      </div>
+    </section>
+
+    <div id="toast" role="status" hidden></div>
+  </div>
+
+  <!-- 桌面宠物独立于页面布局，固定在视口上；形象和交互只由 avatar/ 管理。 -->
+  <div id="avatar"></div>
+
+  <!-- avatar.js 必须先加载，它负责提供 window.avatar -->
+  <script src="avatar/avatar.js"></script>
+  <script type="module" src="app.js"></script>
+  <!-- 第二、三层功能：每个功能一个文件 -->
+  <script type="module" src="features/rehearsal.js"></script>
+  <script type="module" src="features/replyCoach.js"></script>
+  <script type="module" src="features/material.js"></script>
+  <!-- 12/3 甲加：开场后选感兴趣的领域，选完过滤首页主题卡片 -->
+  <script type="module" src="features/topics.js"></script>
+  <!-- 12/5 语音输入：采访页输入框下面的麦克风按钮 -->
+  <script type="module" src="features/voice.js"></script>
+  <!-- 12/5 首页改版：三种开始方式的标签切换 -->
+  <script type="module" src="features/home-layout.js"></script>
+</body>
+</html>

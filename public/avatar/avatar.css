@@ -1,0 +1,705 @@
+/* 桌面宠物：所有形象、气泡和动作只在本目录维护。 */
+#avatar {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  pointer-events: none;
+  --av-accent: #58728f;
+  --av-tint: #e8eef5;
+  --av-peek-angle: 18;
+  --av-peek-depth: 60;
+}
+
+#avatar .av-shell {
+  position: absolute;
+  left: var(--av-left, 12px);
+  top: var(--av-top, 12px);
+  width: clamp(128px, 11vw, 150px);
+  max-width: calc(100vw - 24px);
+  padding: 0;
+  color: #26354a;
+  pointer-events: none;
+}
+
+#avatar .av-companion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  text-align: center;
+}
+
+#avatar .av-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 240 / 230;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: auto;
+}
+
+#avatar .av-stage > * { pointer-events: none; }
+#avatar.av-dragging .av-stage { cursor: grabbing; }
+#avatar .av-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 4px 5px #26354a18);
+}
+
+#avatar .av-head,
+#avatar .av-body,
+#avatar .av-glass,
+#avatar .av-actor,
+#avatar .av-notebook-arm,
+#avatar .av-eyes-normal,
+#avatar .av-sleep-cap,
+#avatar .av-cap-pom {
+  transform-box: view-box;
+}
+
+#avatar .av-head { transform-origin: 120px 151px; }
+#avatar .av-actor { transform-origin: 120px 208px; }
+#avatar .av-glass { transform-origin: 81.5px 194px; }
+#avatar .av-notebook-arm { transform-origin: 167px 198px; }
+#avatar .av-eyes-normal { transform-box: fill-box; transform-origin: center; }
+#avatar .av-sleep-cap { transform-origin: 120px 67px; }
+#avatar .av-cap-pom { transform-box: fill-box; transform-origin: center; }
+
+#avatar .av-signal {
+  position: absolute;
+  top: 5%;
+  right: 2%;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--av-accent);
+  color: #fff;
+  font: 700 13px/1 sans-serif;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+
+#avatar.av-bubble-visible .av-signal { opacity: 1; }
+
+#avatar .av-copy {
+  position: absolute;
+  left: auto;
+  right: 0;
+  bottom: calc(100% + 5px);
+  max-width: calc(100vw - 24px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .16s ease, visibility .16s ease;
+}
+
+#avatar.av-edge-left .av-copy {
+  left: 0;
+  right: auto;
+}
+
+#avatar.av-bubble-visible:not(.av-sheltered) .av-copy {
+  opacity: 1;
+  visibility: visible;
+}
+
+#avatar .av-label {
+  position: relative;
+  display: block;
+  width: max-content;
+  max-width: min(190px, calc(100vw - 24px));
+  padding: 5px 9px;
+  border: 1px solid #d7e0e9;
+  border-radius: 12px;
+  background: #fffdfa;
+  box-shadow: 0 2px 9px #26354a16;
+  color: #26354a;
+  font: 650 12px/1.45 system-ui, sans-serif;
+  text-align: center;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+#avatar .av-label::after {
+  content: "";
+  position: absolute;
+  right: 22px;
+  bottom: -5px;
+  width: 7px;
+  height: 7px;
+  border-right: 1px solid #d7e0e9;
+  border-bottom: 1px solid #d7e0e9;
+  background: #fffdfa;
+  transform: rotate(45deg);
+}
+
+#avatar.av-edge-left .av-label::after {
+  right: auto;
+  left: 22px;
+}
+
+/* 开场白：比普通状态标签更宽，可自然换行。 */
+#avatar.av-greeting .av-copy {
+  width: max-content;
+  max-width: min(250px, calc(100vw - 24px));
+}
+
+#avatar.av-greeting .av-label {
+  width: max-content;
+  max-width: min(250px, calc(100vw - 24px));
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 说话时保留原来的微笑，只做轻柔、幅度很小的张合。
+   以上沿为视觉支点，避免嘴巴整体上下弹跳。 */
+#avatar .av-mouth-smile,
+.av-intro-dialog .av-mouth-smile {
+  transform-box: fill-box;
+  transform-origin: 50% 12%;
+}
+
+#avatar.av-speaking .av-mouth-smile,
+.av-intro-dialog.av-greeting-visible .av-intro-portrait .av-mouth-smile {
+  animation: av-speaking-mouth 680ms ease-in-out infinite alternate;
+}
+
+@keyframes av-speaking-mouth {
+  from { transform: scaleY(.98); }
+  to { transform: scaleY(1.04); }
+}
+
+#avatar .av-description,
+#avatar .av-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+#avatar .av-stage:focus-visible,
+#avatar .av-edge-hat:focus-visible {
+  outline: 2px solid #3875bb;
+  outline-offset: -2px;
+}
+
+#avatar.av-travel .av-shell {
+  transition:
+    left .42s cubic-bezier(.22,.72,.28,1),
+    top .42s cubic-bezier(.22,.72,.28,1),
+    opacity .3s ease,
+    visibility 0s;
+}
+
+#avatar.av-travel .av-stage {
+  transition: transform .42s cubic-bezier(.22,.72,.28,1);
+}
+
+/* 睡眠时沿最近的屏幕边缘露出半张脸；按钮只负责唤醒命中。 */
+#avatar .av-edge-hat {
+  position: absolute;
+  top: var(--av-hat-y, 45vh);
+  left: var(--av-hat-x, calc(100vw - 58px));
+  width: var(--av-hit-w, 44px);
+  height: var(--av-hit-h, 64px);
+  min-height: 0;
+  padding: 0;
+  display: block;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#avatar .av-edge-hat:not(:disabled):hover { background: transparent; }
+
+#avatar .av-sleep-bubble {
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  display: block;
+  padding: 4px 7px;
+  border: 1px solid #d7e0e9;
+  border-radius: 999px;
+  background: #fffdfa;
+  box-shadow: 0 2px 8px #26354a1c;
+  color: #58728f;
+  font: 800 10px/1 system-ui, sans-serif;
+  letter-spacing: .08em;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#avatar.av-edge-left .av-sleep-bubble {
+  right: auto;
+  left: 4px;
+}
+
+#avatar.av-sheltered .av-edge-hat {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+#avatar.av-sheltered .av-sleep-bubble {
+  opacity: 1;
+  visibility: visible;
+}
+
+#avatar.av-sheltered:not(.av-waking):not(.av-travel) .av-sleep-bubble {
+  animation: av-sleep-zzz 2.8s ease-in-out infinite;
+}
+
+#avatar.av-sheltered .av-stage { pointer-events: none; }
+#avatar.av-sheltered .av-shell { opacity: 1; visibility: visible; }
+#avatar.av-sheltered :is(.av-copy, .av-signal) { opacity: 0; visibility: hidden; }
+
+#avatar.av-sheltered .av-stage { transform: rotate(calc(var(--av-peek-angle) * -1deg)); }
+#avatar.av-sheltered.av-edge-left .av-stage { transform: rotate(calc(var(--av-peek-angle) * 1deg)); }
+
+#avatar .av-sleep-closed,
+.av-intro-dialog .av-sleep-closed { display: none; }
+
+#avatar.av-sheltered .av-portrait,
+#avatar.av-sheltered .av-glass,
+#avatar.av-sheltered .av-notebook-arm,
+#avatar.av-sheltered .av-eyes-normal {
+  animation: none !important;
+}
+
+/* 睡觉停稳后增加柔和的打盹动感：身体慢呼吸起伏 + 脑袋轻微点盹。 */
+#avatar.av-sheltered:not(.av-waking):not(.av-travel) .av-actor {
+  animation: av-sleep-breathe 3.4s ease-in-out infinite;
+}
+
+#avatar.av-sheltered:not(.av-waking):not(.av-travel) .av-head {
+  animation: av-sleep-nod 3.4s ease-in-out infinite;
+}
+
+#avatar.av-sheltered.av-edge-left:not(.av-waking):not(.av-travel) .av-head {
+  animation: av-sleep-nod-left 3.4s ease-in-out infinite;
+}
+
+@keyframes av-sleep-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2.5px) scale(1.015, 1.022); }
+}
+
+@keyframes av-sleep-nod {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(2px) rotate(-3deg); }
+  75% { transform: translateY(-1px) rotate(1deg); }
+}
+
+@keyframes av-sleep-nod-left {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(2px) rotate(3deg); }
+  75% { transform: translateY(-1px) rotate(-1deg); }
+}
+
+@keyframes av-sleep-zzz {
+  0%, 100% { transform: translateY(0) scale(.94); opacity: .76; }
+  50% { transform: translateY(-6px) scale(1.06); opacity: 1; }
+}
+
+#avatar.av-sheltered .av-eyes :is(.av-eyes-normal, .av-eyes-wink, .av-eyes-worried) {
+  display: none;
+}
+
+#avatar.av-sheltered:not(.av-waking) .av-sleep-closed { display: inline; }
+#avatar.av-sheltered.av-waking .av-eyes-normal { display: inline; }
+
+#avatar.av-sheltered:not(.av-waking) .av-sleep-cap {
+  transform: rotate(-7deg) translate(-3px, 3px);
+}
+
+#avatar.av-sheltered.av-edge-left:not(.av-waking) .av-sleep-cap {
+  transform: rotate(7deg) translate(3px, 3px);
+}
+
+#avatar.av-sheltered:not(.av-waking) .av-cap-pom { transform: translate(-7px, 3px); }
+#avatar.av-sheltered.av-edge-left:not(.av-waking) .av-cap-pom { transform: translate(7px, 3px); }
+
+#avatar.av-opening .av-shell,
+#avatar.av-opening .av-edge-hat {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+#avatar.av-opening .av-stage { pointer-events: none; }
+
+/* 六种状态：状态类只控制表情、配色和一次性的反馈动作。 */
+#avatar.av-idle { --av-accent: #58728f; --av-tint: #e8eef5; }
+#avatar.av-listening { --av-accent: #38745e; --av-tint: #e0f0e7; }
+#avatar.av-thinking { --av-accent: #65518c; --av-tint: #eee9f7; }
+#avatar.av-asking { --av-accent: #315d99; --av-tint: #e2edff; }
+#avatar.av-done { --av-accent: #3e7455; --av-tint: #e5f1df; }
+#avatar.av-error { --av-accent: #9c5044; --av-tint: #f8e9df; }
+
+#avatar .av-eyes-wink,
+#avatar .av-eyes-worried,
+#avatar .av-mouth-think,
+#avatar .av-mouth-error { display: none; }
+
+#avatar.av-listening .av-head { transform: rotate(-5deg); }
+#avatar.av-thinking .av-head { transform: rotate(5deg); }
+#avatar.av-thinking .av-mouth-smile,
+#avatar.av-error .av-mouth-smile,
+#avatar.av-error .av-eyes-normal,
+#avatar.av-done .av-eyes-normal { display: none; }
+
+#avatar.av-thinking .av-mouth-think,
+#avatar.av-error .av-mouth-error,
+#avatar.av-error .av-eyes-worried,
+#avatar.av-done .av-eyes-wink { display: inline; }
+
+#avatar.av-asking .av-glass { transform: rotate(-9deg) translateY(-3px); }
+#avatar.av-done .av-glass { transform: rotate(8deg); }
+
+/* 待机循环很轻：呼吸、眨眼、偶尔歪头。其他状态的动作只播放一次。 */
+#avatar .av-actor { animation: av-pet-breathe 5.4s ease-in-out infinite; }
+#avatar .av-head { animation: av-pet-idle-tilt 10.5s ease-in-out infinite; }
+#avatar .av-eyes-normal { animation: av-pet-blink 6s ease-in-out infinite; }
+
+#avatar.av-listening .av-actor { animation: av-pet-breathe-gentle 5s ease-in-out infinite; }
+#avatar.av-listening .av-head { animation: av-pet-listen .78s ease-in-out 1; }
+
+#avatar.av-thinking .av-head { animation: av-pet-think-head 1.05s ease-in-out 1; }
+#avatar.av-thinking .av-notebook-arm { animation: av-pet-think-notes 1.1s ease-in-out 1; }
+#avatar.av-thinking .av-symbol { animation: av-think 1s ease-in-out 1; }
+#avatar.av-thinking .av-pen {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: av-pen-write .9s ease-in-out 1;
+}
+
+#avatar.av-asking .av-glass { animation: av-pet-ask .72s ease-in-out 1; }
+#avatar.av-asking .av-head { animation: av-pet-ask-head .8s ease-in-out 1; }
+
+#avatar.av-done .av-portrait { animation: av-pet-cheer .78s ease-in-out 1; }
+#avatar.av-done .av-head { animation: av-pet-happy .9s ease-in-out 1; }
+#avatar.av-done .av-glass { animation: av-pet-happy-mic .9s ease-in-out 1; }
+
+#avatar.av-error .av-head { animation: av-pet-sorry .85s ease-in-out 1; }
+#avatar.av-error .av-signal { animation: av-soft-in .35s ease-out 1; }
+#avatar.av-error .av-glass,
+#avatar.av-error .av-notebook-arm { animation: none; }
+
+#avatar.av-tapped:not(.av-paused) .av-head { animation: av-pet-greeting .65s ease-in-out 1; }
+#avatar.av-entering:not(.av-sheltered):not(.av-paused) .av-actor { animation: av-walk-out .5s ease-in-out 1; }
+#avatar.av-feedback-nod:not(.av-sheltered):not(.av-paused) .av-head { animation: av-pet-listen-gentle .78s ease-in-out 1; }
+#avatar.av-feedback-note:not(.av-sheltered):not(.av-paused) .av-notebook-arm { animation: av-note-ack .8s ease-out 1; }
+
+#avatar.av-over-control:not(.av-sheltered):not(.av-dragging) .av-stage { pointer-events: none; }
+#avatar.av-over-control:not(.av-sheltered):not(.av-dragging) .av-portrait { opacity: .18; }
+#avatar.av-over-control:not(.av-sheltered) .av-copy { visibility: hidden; }
+
+/* 暂停、拖动或切到后台时停止循环动作。 */
+#avatar:is(.av-paused, .av-dragging, .av-opening, .av-tab-hidden) .av-portrait,
+#avatar:is(.av-paused, .av-dragging, .av-opening, .av-tab-hidden) .av-portrait *,
+#avatar:is(.av-paused, .av-dragging, .av-opening, .av-tab-hidden) .av-signal,
+#avatar:is(.av-paused, .av-dragging, .av-opening, .av-tab-hidden) .av-symbol,
+#avatar:is(.av-paused, .av-dragging, .av-opening, .av-tab-hidden) .av-sleep-bubble {
+  animation-play-state: paused !important;
+}
+
+@keyframes av-pet-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45%, 58% { transform: translateY(-2px) scale(1.008, 1.012); }
+}
+@keyframes av-pet-breathe-gentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
+}
+@keyframes av-pet-idle-tilt {
+  0%, 24%, 65%, 100% { transform: rotate(0); }
+  34% { transform: rotate(-4deg) translateY(-1px); }
+  48% { transform: rotate(3deg); }
+  56% { transform: rotate(-1deg); }
+}
+@keyframes av-pet-blink {
+  0%, 34%, 40%, 47%, 53%, 84%, 90%, 100% { transform: scaleY(1); }
+  37%, 50%, 87% { transform: scaleY(.07); }
+}
+@keyframes av-pet-listen {
+  0%, 100% { transform: rotate(-5deg); }
+  35% { transform: rotate(1deg) translateY(2px); }
+  70% { transform: rotate(-8deg) translateY(-1px); }
+}
+@keyframes av-pet-think-head {
+  0%, 100% { transform: rotate(5deg); }
+  40% { transform: rotate(12deg) translateY(-2px); }
+  72% { transform: rotate(2deg); }
+}
+@keyframes av-pet-think-notes {
+  0%, 100% { transform: rotate(0); }
+  35% { transform: rotate(-10deg) translateY(-5px); }
+  70% { transform: rotate(-3deg); }
+}
+@keyframes av-think { 50% { opacity: .42; } }
+@keyframes av-pen-write {
+  0%, 100% { transform: rotate(0); }
+  35% { transform: rotate(-7deg) translateX(-1px); }
+  70% { transform: rotate(5deg) translateX(1px); }
+}
+@keyframes av-pet-ask {
+  0%, 100% { transform: rotate(-9deg) translateY(-3px); }
+  45% { transform: rotate(-22deg) translateY(-7px); }
+  75% { transform: rotate(-5deg); }
+}
+@keyframes av-pet-ask-head {
+  0%, 100% { transform: rotate(0); }
+  38% { transform: rotate(-7deg) translateY(-3px); }
+  72% { transform: rotate(4deg); }
+}
+@keyframes av-pet-cheer {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-10px); }
+  70% { transform: translateY(0); }
+}
+@keyframes av-pet-happy {
+  0%, 100% { transform: rotate(0); }
+  35% { transform: rotate(-7deg); }
+  70% { transform: rotate(5deg); }
+}
+@keyframes av-pet-happy-mic {
+  0%, 100% { transform: rotate(8deg); }
+  45% { transform: rotate(-12deg) translateY(-4px); }
+}
+@keyframes av-pet-sorry {
+  0%, 100% { transform: rotate(0); }
+  28% { transform: rotate(-7deg); }
+  58% { transform: rotate(6deg); }
+  82% { transform: rotate(-2deg); }
+}
+@keyframes av-pet-greeting {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-9deg) translateY(3px); }
+  65% { transform: rotate(4deg); }
+}
+@keyframes av-walk-out {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  25% { transform: translateY(-4px) rotate(-4deg); }
+  50% { transform: translateY(0) rotate(3deg); }
+  75% { transform: translateY(-3px) rotate(-2deg); }
+}
+@keyframes av-note-ack {
+  0%, 100% { transform: rotate(0); }
+  35% { transform: rotate(-10deg) translateY(-4px); }
+  70% { transform: rotate(-3deg); }
+}
+@keyframes av-soft-in {
+  from { opacity: .45; }
+  to { opacity: 1; }
+}
+
+/* 开场只在 intro() 被调用时出现，复用原有矢量角色。 */
+.av-intro-dialog {
+  box-sizing: border-box;
+  width: min(760px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #718095;
+  border-radius: 20px;
+  background: #263750;
+  color: #fff8ed;
+  box-shadow: 0 24px 90px #10192780;
+}
+
+.av-intro-dialog:not([open]) { display: none; }
+.av-intro-dialog::backdrop { background: #182538e8; }
+.av-intro-frame { position: relative; overflow: hidden; }
+.av-intro-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
+  background: #263750;
+}
+.av-intro-title { font-weight: 700; letter-spacing: .02em; }
+
+/* Max 的开场白直接出现在采访室画面中，接住话筒后再显示。 */
+.av-intro-greeting {
+  position: absolute;
+  z-index: 2;
+  left: 54%;
+  top: 5%;
+  width: min(43%, 310px);
+  padding: 13px 16px 14px;
+  border: 2px solid #e5c99f;
+  border-radius: 17px;
+  background: #fffaf0;
+  color: #35445a;
+  box-shadow: 0 8px 24px #14243b38;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(9px) scale(.98);
+  transform-origin: 75% 100%;
+  pointer-events: none;
+  transition: opacity .28s ease, transform .28s ease, visibility .28s ease;
+}
+.av-intro-greeting::after {
+  content: "";
+  position: absolute;
+  right: 36%;
+  bottom: -9px;
+  width: 15px;
+  height: 15px;
+  border-right: 2px solid #e5c99f;
+  border-bottom: 2px solid #e5c99f;
+  border-radius: 0 0 4px 0;
+  background: #fffaf0;
+  transform: rotate(45deg);
+}
+.av-intro-greeting-kicker {
+  display: block;
+  margin-bottom: 5px;
+  color: #9b7046;
+  font: 750 10px/1.2 system-ui, sans-serif;
+  letter-spacing: .13em;
+}
+.av-intro-greeting-text {
+  display: block;
+  font: 750 clamp(13px, 2vw, 18px)/1.55 system-ui, sans-serif;
+  letter-spacing: .01em;
+}
+.av-intro-dialog.av-greeting-visible .av-intro-greeting {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+.av-intro-dialog.av-greeting-visible .av-intro-portrait .av-mouth-smile {
+  animation: av-speaking-mouth 220ms ease-in-out infinite alternate;
+}
+.av-intro-footer {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  font: 600 14px/1.4 system-ui, sans-serif;
+}
+.av-intro-skip {
+  flex: none;
+  min-height: 44px;
+  border: 1px solid #a2b0c1;
+  border-radius: 10px;
+  padding: 8px 14px;
+  color: #fff8ed;
+  background: #3c506b;
+  font: inherit;
+  cursor: pointer;
+}
+.av-intro-skip:hover,
+.av-intro-skip:not(:disabled):hover { background: #516781; }
+.av-intro-skip:focus-visible { outline: 3px solid #f3c58a; outline-offset: 3px; }
+.av-intro-dialog .av-eyes-wink,
+.av-intro-dialog .av-eyes-worried,
+.av-intro-dialog .av-mouth-think,
+.av-intro-dialog .av-mouth-error { display: none; }
+
+.av-intro-mic-track,
+.av-intro-reporter-track,
+.av-intro-held-mic { opacity: 0; }
+
+.av-playing .av-intro-scene { animation: av-intro-room 7700ms ease both; }
+.av-playing .av-intro-mic-track { animation: av-intro-mic 4100ms both; }
+.av-playing .av-intro-reporter-track { animation: av-intro-reporter 4100ms both; }
+.av-playing .av-intro-held-mic { animation: av-intro-handoff 4100ms steps(1, end) both; }
+
+@keyframes av-intro-room {
+  0% { opacity: .35; }
+  6%, 94% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes av-intro-mic {
+  0%, 20.73% { opacity: 0; transform: translateX(310px); }
+  21% { opacity: 1; transform: translateX(310px); animation-timing-function: cubic-bezier(.16,.82,.3,1); }
+  33% { opacity: 1; transform: translateX(-13px); }
+  38%, 65.84% { opacity: 1; transform: translateX(0); }
+  65.85%, 100% { opacity: 0; transform: translateX(0); }
+}
+@keyframes av-intro-reporter {
+  0%, 43.9% { opacity: 0; transform: translateX(350px); }
+  44% { opacity: 1; transform: translateX(350px); animation-timing-function: cubic-bezier(.22,.72,.28,1); }
+  65.85%, 100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes av-intro-handoff {
+  0%, 65.84% { opacity: 0; }
+  65.85%, 100% { opacity: 1; }
+}
+
+@media (max-width: 800px) {
+  #avatar .av-shell { width: 68px; }
+  #avatar .av-label { font-size: 11px; padding: 4px 7px; }
+  #avatar .av-signal { width: 18px; height: 18px; font-size: 10px; }
+  #avatar .av-copy { max-width: calc(100vw - 20px); }
+  #avatar .av-label { max-width: calc(100vw - 20px); }
+  #avatar .av-edge-hat { min-width: 44px; }
+}
+
+@media (max-height: 300px) {
+  #avatar .av-shell { width: 64px; }
+}
+
+@media (max-width: 480px) {
+  .av-intro-dialog { border-radius: 14px; }
+  .av-intro-footer { padding: 9px 12px; font-size: 13px; }
+  .av-intro-greeting {
+    left: 4%;
+    top: 2%;
+    width: 64%;
+    padding: 9px 11px 10px;
+    border-radius: 13px;
+  }
+  .av-intro-greeting-kicker { font-size: 9px; margin-bottom: 3px; }
+  .av-intro-greeting-text { font-size: 12px; line-height: 1.45; }
+  .av-intro-greeting::after { right: 12%; width: 11px; height: 11px; bottom: -7px; }
+}
+
+/* 减少动态效果时，桌宠和开场完全静止；拖动仍可由用户主动操作。 */
+@media (prefers-reduced-motion: reduce) {
+  #avatar,
+  #avatar *,
+  #avatar *::before,
+  #avatar *::after,
+  .av-intro-dialog,
+  .av-intro-dialog *,
+  .av-intro-dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
